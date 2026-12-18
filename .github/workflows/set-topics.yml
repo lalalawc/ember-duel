@@ -2,7 +2,8 @@ name: Set repo topics
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  administration: write
 jobs:
   topics:
     runs-on: ubuntu-latest
