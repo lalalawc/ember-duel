@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember Duel — A Card Battler</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3a1c0d 0%, #1a0f0a 45%, #0d0705 100%);
+    color: #f5e9d0; overflow: hidden;
+  }
+  #app { height: 100vh; display: flex; flex-direction: column; }
+
+  /* ---------- shared ---------- */
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- title screen ---------- */
+  #titleScreen {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px;
+    background:
+      radial-gradient(600px 300px at 50% 110%, rgba(255, 120, 40, .35), transparent 70%),
+      radial-gradient(900px 500px at 50% -10%, rgba(255, 170, 60, .18), transparent 60%);
+  }
+  .ember { font-size: 84px; line-height: 1; filter: drop-shadow(0 0 24px rgba(255,120,30,.8)); }
+  #titleScreen h1 {
+    font-size: 64px; letter-spacing: 6px; margin: 10px 0 4px;
+    background: linear-gradient(180deg, #ffe9a8, #ff9a3c 60%, #e2541e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 4px 30px rgba(255, 120, 30, .25);
+  }
+  #titleScreen h2 { font-size: 17px; font-weight: 400; color: #d8b98a; letter-spacing: 3px; text-transform: uppercase; }
+  #titleScreen .tagline { margin: 22px 0 8px; font-size: 16px; color: #e8d5ae; max-width: 560px; line-height: 1.6; }
+  #titleScreen .rules {
+    margin: 14px 0 26px; font-size: 13.5px; color: #b99f78; line-height: 1.9; max-width: 560px;
+  }
+  #titleScreen .rules b { color: #ffd98a; }
+  .big-btn {
+    background: linear-gradient(180deg, #ffb347, #f97316 55%, #c2410c);
+    color: #fff7e8; border: 1px solid #ffd28a; border-radius: 12px;
+    font-size: 22px; font-weight: 700; letter-spacing: 2px; padding: 15px 54px;
+    box-shadow: 0 8px 30px rgba(249, 115, 22, .45), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .big-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .big-btn:active { transform: translateY(1px); }
+  #titleStats { margin-top: 22px; font-size: 13px; color: #a98d64; letter-spacing: 1px; }
+  #titleStats b { color: #ffd98a; }
+
+  /* ---------- game table ---------- */
+  #gameScreen { flex: 1; display: flex; flex-direction: column; padding: 10px 18px 12px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 2px 4px 8px;
+  }
+  .brand { font-size: 19px; font-weight: 800; letter-spacing: 3px; color: #ffb347; }
+  .brand span { color: #8a6a45; font-weight: 400; font-size: 12px; letter-spacing: 1px; }
+  .turn-badge {
+    background: #2a1a10; border: 1px solid #6b4a26; border-radius: 20px;
+    padding: 6px 16px; font-size: 14px; font-weight: 700; color: #ffd98a; letter-spacing: 1px;
+  }
+  .top-actions button {
+    background: #2a1a10; color: #e8d5ae; border: 1px solid #6b4a26; border-radius: 8px;
+    padding: 7px 14px; font-size: 13px; margin-left: 6px;
+  }
+  .top-actions button:hover { border-color: #ffb347; color: #ffd98a; }
+
+  .fighter-row { display: flex; align-items: center; gap: 16px; padding: 4px 6px; }
+  .avatar {
+    width: 58px; height: 58px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+    border: 2px solid rgba(255,255,255,.25);
+  }
+  .avatar.you { background: radial-gradient(circle at 35% 30%, #fbbf24, #b45309); }
+  .avatar.foe { background: radial-gradient(circle at 35% 30%, #7c3aed, #3b0764); }
+  .fighter-info { flex: 1; min-width: 0; }
+  .fighter-name { font-size: 15px; font-weight: 700; display: flex; gap: 10px; align-items: baseline; }
+  .fighter-name .sub { font-size: 12px; font-weight: 400; color: #b99f78; }
+  .hpbar { height: 18px; background: #241408; border: 1px solid #6b4a26; border-radius: 9px; overflow: hidden; margin-top: 5px; position: relative; }
+  .hpbar .fill { height: 100%; transition: width .45s ease; }
+  .hpbar.you .fill { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  .hpbar.foe .fill { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .hpbar .hptext {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 11.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); letter-spacing: 1px;
+  }
+  .shield-chip {
+    background: #1e3a5f; border: 1px solid #60a5fa; color: #bfdbfe; border-radius: 12px;
+    padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .burn-chip {
+    background: #4a1503; border: 1px solid #fb923c; color: #fdba74; border-radius: 12px;
+    padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .energy-chip {
+    background: #3b2f0b; border: 1px solid #facc15; color: #fde68a; border-radius: 12px;
+    padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+
+  .foe-hand { display: flex; gap: 6px; padding: 2px 6px 0; min-height: 44px; align-items: center; }
+  .foe-hand .label { font-size: 12px; color: #b99f78; margin-right: 4px; letter-spacing: 1px; }
+  .card-back {
+    display: inline-block; width: 34px; height: 46px; border-radius: 6px; flex: none;
+    background: repeating-linear-gradient(45deg, #4c1d95 0 6px, #2e1065 6px 12px);
+    border: 1.5px solid #a78bfa; box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+
+  #midfield {
+    flex: 1; display: flex; gap: 14px; align-items: stretch; padding: 8px 2px; min-height: 0;
+  }
+  #log {
+    flex: 1; background: rgba(0,0,0,.35); border: 1px solid #4a2f18; border-radius: 10px;
+    padding: 10px 12px; overflow-y: auto; font-size: 13.5px; line-height: 1.75; color: #e8d5ae;
+  }
+  #log .t { color: #8a6a45; font-size: 11px; letter-spacing: 1px; }
+  #log .dmg { color: #fca5a5; font-weight: 700; }
+  #log .heal { color: #86efac; font-weight: 700; }
+  #log .blk { color: #93c5fd; font-weight: 700; }
+  #log .sys { color: #fbbf24; }
+  #midStats {
+    width: 210px; flex: none; background: rgba(0,0,0,.35); border: 1px solid #4a2f18; border-radius: 10px;
+    padding: 12px 14px; font-size: 13.5px; line-height: 2; color: #d8c49a;
+  }
+  #midStats b { color: #ffd98a; float: right; }
+  #midStats h3 { font-size: 12px; letter-spacing: 2px; color: #b99f78; margin-bottom: 4px; }
+
+  #handRow { display: flex; align-items: flex-end; gap: 10px; padding: 6px 4px 0; }
+  #hand { display: flex; gap: 10px; flex: 1; justify-content: center; min-height: 148px; }
+  .card {
+    width: 128px; height: 168px; border-radius: 12px; flex: none; cursor: pointer;
+    background: linear-gradient(180deg, #fdf6e3, #f3e3bb 70%, #e7cf9a);
+    color: #2b1a08; border: 2px solid #8a6a45; position: relative;
+    box-shadow: 0 6px 16px rgba(0,0,0,.55); transition: transform .15s ease, box-shadow .15s ease;
+    display: flex; flex-direction: column; padding: 8px;
+  }
+  .card:hover { transform: translateY(-12px) scale(1.04); box-shadow: 0 14px 26px rgba(0,0,0,.6); border-color: #ffb347; }
+  .card.unplayable { opacity: .45; cursor: not-allowed; }
+  .card.unplayable:hover { transform: none; box-shadow: 0 6px 16px rgba(0,0,0,.55); border-color: #8a6a45; }
+  .card .cost {
+    position: absolute; top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #60a5fa, #1d4ed8); color: #fff; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+    border: 2px solid #dbeafe; box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+  .card .key {
+    position: absolute; top: 6px; right: 8px; font-size: 10px; color: #8a6a45; font-weight: 700;
+    border: 1px solid #b99f78; border-radius: 4px; padding: 1px 5px;
+  }
+  .card .cname { font-size: 14.5px; font-weight: 800; text-align: center; margin-top: 14px; letter-spacing: .3px; }
+  .card .art { font-size: 44px; text-align: center; margin: 8px 0 6px; line-height: 1; }
+  .card .ctype { text-align: center; font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase; color: #8a6a45; font-weight: 700; }
+  .card .ctext { font-size: 12.5px; line-height: 1.45; text-align: center; margin-top: 7px; color: #4a2f18; }
+  .card.atk { border-color: #b45309; } .card.atk .art { color: #b45309; }
+  .card.def { border-color: #1d4ed8; } .card.def .art { color: #1d4ed8; }
+  .card.heal { border-color: #15803d; } .card.heal .art { color: #15803d; }
+  .card.util { border-color: #7c3aed; } .card.util .art { color: #7c3aed; }
+  #endTurnBtn {
+    flex: none; width: 132px; height: 64px; border-radius: 12px; font-size: 16px; font-weight: 800;
+    background: linear-gradient(180deg, #fbbf24, #d97706); color: #451a03; border: 1px solid #fde68a;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, .4); letter-spacing: 1px; align-self: center;
+  }
+  #endTurnBtn:hover:not(:disabled) { filter: brightness(1.1); }
+  #endTurnBtn:disabled { opacity: .4; cursor: default; }
+  .hint { text-align: center; font-size: 12px; color: #8a6a45; padding-top: 6px; letter-spacing: .5px; }
+
+  /* ---------- end screens ---------- */
+  .end-screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(5, 2, 0, .82); z-index: 50; text-align: center; padding: 20px;
+  }
+  .end-screen h1 { font-size: 58px; letter-spacing: 5px; }
+  #winScreen h1 { color: #fbbf24; text-shadow: 0 0 40px rgba(251, 191, 36, .6); }
+  #loseScreen h1 { color: #a8a29e; text-shadow: 0 0 40px rgba(120, 113, 108, .5); }
+  .end-screen p { font-size: 16px; color: #d8c49a; margin: 14px 0 6px; line-height: 1.7; max-width: 520px; }
+  .end-stats { font-size: 14px; color: #b99f78; margin: 10px 0 26px; line-height: 2; }
+  .end-stats b { color: #ffd98a; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TITLE -->
+  <div id="titleScreen">
+    <div class="ember">▲</div>
+    <h1>EMBER DUEL</h1>
+    <h2>A Card Battler</h2>
+    <p class="tagline">You are the last Ember Knight. Across the table sits the Shadow Warden.
+      Outplay their hand, guard your flame, and burn them down — one card at a time.</p>
+    <div class="rules">
+      <b>How to play:</b> Each turn you get <b>3 energy</b>. Play cards from your hand (click, or press <b>1–5</b>),
+      then press <b>End Turn</b> (or <b>Space</b>). First to 0 HP loses.<br>
+      <b>Strike</b> hits, <b>Guard</b> blocks, <b>Mend</b> heals, <b>Ember Bolt</b> burns.
+      Unspent energy is lost — spend it or lose it.
+    </div>
+    <button class="big-btn" id="playBtn">▶ &nbsp;PLAY</button>
+    <div id="titleStats">Session — Wins <b id="stWins">0</b> · Losses <b id="stLosses">0</b> · Damage dealt <b id="stDmg">0</b></div>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="hidden">
+    <div class="topbar">
+      <div class="brand">▲ EMBER DUEL <span>· original card battler · no network needed</span></div>
+      <div class="turn-badge" id="turnBadge">YOUR TURN — 3 ENERGY</div>
+      <div class="top-actions">
+        <button id="soundBtn">Sound: On</button>
+        <button id="quitBtn">Quit to Title</button>
+      </div>
+    </div>
+
+    <!-- Opponent -->
+    <div class="fighter-row">
+      <div class="avatar foe">◆</div>
+      <div class="fighter-info">
+        <div class="fighter-name">Shadow Warden <span class="sub">AI opponent · plays 2 cards a turn</span></div>
+        <div class="hpbar foe"><div class="fill" id="foeHpFill" style="width:100%"></div><div class="hptext" id="foeHpText">30 / 30 HP</div></div>
+      </div>
+      <span class="shield-chip hidden" id="foeShield">Shield 0</span>
+      <span class="burn-chip hidden" id="foeBurn">Burn 0</span>
+    </div>
+    <div class="foe-hand"><span class="label">FOE HAND</span><span id="foeHandBacks"></span></div>
+
+    <!-- Middle: log + stats -->
+    <div id="midfield">
+      <div id="log"></div>
+      <div id="midStats">
+        <h3>DUEL RECORD</h3>
+        Turn <b id="msTurn">1</b><br>
+        Damage you dealt <b id="msDmg">0</b><br>
+        Damage you took <b id="msTaken">0</b><br>
+        Cards played <b id="msCards">0</b><br>
+        Your deck left <b id="msDeck">19</b><br>
+        Session wins <b id="msWins">0</b>
+      </div>
+    </div>
+
+    <!-- Player -->
+    <div class="fighter-row">
+      <div class="avatar you">●</div>
+      <div class="fighter-info">
+        <div class="fighter-name">Ember Knight <span class="sub">You · press 1–5 to play, Space to end turn</span></div>
+        <div class="hpbar you"><div class="fill" id="youHpFill" style="width:100%"></div><div class="hptext" id="youHpText">30 / 30 HP</div></div>
+      </div>
+      <span class="shield-chip hidden" id="youShield">Shield 0</span>
+      <span class="energy-chip" id="youEnergy">Energy 3 / 3</span>
+    </div>
+    <div id="handRow">
+      <div id="hand"></div>
+      <button id="endTurnBtn">END TURN ⏎</button>
+    </div>
+    <div class="hint">Click a card or press its number key · Guard blocks damage until it breaks · Burn ticks at the start of the Warden's turn</div>
+  </div>
+
+  <!-- WIN -->
+  <div id="winScreen" class="end-screen hidden">
+    <h1>★ VICTORY ★</h1>
+    <p>The Shadow Warden's flame gutters out. The ember is yours — the duel is won.</p>
+    <div class="end-stats" id="winStats"></div>
+    <button class="big-btn" id="againWinBtn">PLAY AGAIN</button>
+  </div>
+
+  <!-- LOSS -->
+  <div id="loseScreen" class="end-screen hidden">
+    <h1>DEFEAT</h1>
+    <p>Your ember fades to ash. The Warden waits, patient as shadow — rematch?</p>
+    <div class="end-stats" id="loseStats"></div>
+    <button class="big-btn" id="againLoseBtn">REMATCH</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= Ember Duel — original card battler =================
+   No network, no assets, no libraries. All logic + rendering in this file.
+   Demo hooks for screenshots (real renders of this code):
+     ?demo=play  -> mid-game state (turn 3, hands dealt, log filled)
+     ?demo=win   -> victory screen over a finished duel
+     ?demo=loss  -> defeat screen over a finished duel
+   ======================================================================= */
+
+const CARD_DEFS = [
+  { key: "strike", name: "Strike",      cost: 1, type: "atk",  art: "▲", text: "Deal 6 damage.",            apply: (s, me, foe) => dealDamage(s, foe, 6) },
+  { key: "heavy",  name: "Heavy Blow",  cost: 2, type: "atk",  art: "◆", text: "Deal 12 damage.",           apply: (s, me, foe) => dealDamage(s, foe, 12) },
+  { key: "guard",  name: "Guard",       cost: 1, type: "def",  art: "⬢", text: "Gain 8 Shield. Blocks damage.", apply: (s, me) => { me.shield += 8; log(`<span class="blk">${who(me)} gains 8 Shield.</span>`); } },
+  { key: "bolt",   name: "Ember Bolt",  cost: 2, type: "atk",  art: "✦", text: "Deal 9 damage. Burn 3.",     apply: (s, me, foe) => { dealDamage(s, foe, 9); foe.burn += 3; log(`<span class="dmg">${who(foe)} is burning (3).</span>`); } },
+  { key: "mend",   name: "Mend",        cost: 2, type: "heal", art: "✚", text: "Restore 8 HP.",              apply: (s, me) => { const h = Math.min(8, 30 - me.hp); me.hp += h; log(`<span class="heal">${who(me)} restores ${h} HP.</span>`); } },
+  { key: "leech",  name: "Leech Ember", cost: 2, type: "atk",  art: "◐", text: "Deal 5 damage. Heal 5.",     apply: (s, me, foe) => { dealDamage(s, foe, 5); const h = Math.min(5, 30 - me.hp); me.hp += h; log(`<span class="heal">${who(me)} drains ${h} HP.</span>`); } },
+  { key: "focus",  name: "Focus",       cost: 0, type: "util", art: "◎", text: "Draw a card. +1 energy.",    apply: (s, me) => { me.energy += 1; drawCard(me, 1); log(`${who(me)} focuses. <span class="sys">+1 energy, draws a card.</span>`); } },
+];
+const DECK_LIST = ["strike","strike","strike","strike","strike","strike","heavy","heavy","heavy","heavy",
+  "guard","guard","guard","guard","bolt","bolt","bolt","mend","mend","mend","leech","leech","focus","focus"];
+
+const MAX_HP = 30, HAND_SIZE = 5, ENERGY_PER_TURN = 3;
+
+let S = null;             // game state
+let soundOn = true;
+let session = { wins: 0, losses: 0, dmg: 0 };
+
+/* ---------------- state ---------------- */
+function newState() {
+  const mk = (isYou) => ({ isYou, hp: MAX_HP, shield: 0, burn: 0, energy: ENERGY_PER_TURN,
+    deck: shuffle(DECK_LIST.slice()), hand: [], discard: [] });
+  const you = mk(true), foe = mk(false);
+  drawCard(you, HAND_SIZE); drawCard(foe, HAND_SIZE);
+  return { you, foe, turn: 1, phase: "player", over: false,
+    dmgDealt: 0, dmgTaken: 0, cardsPlayed: 0, logTurn: 1 };
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function who(p) { return p.isYou ? "You" : "Shadow Warden"; }
+function defOf(key) { return CARD_DEFS.find(c => c.key === key); }
+
+function drawCard(p, n) {
+  for (let i = 0; i < n; i++) {
+    if (p.deck.length === 0) { p.deck = shuffle(p.discard.splice(0)); if (p.deck.length === 0) return; }
+    p.hand.push(p.deck.pop());
+  }
+}
+function dealDamage(s, target, amount) {
+  let left = amount;
+  if (target.shield > 0) {
+    const blocked = Math.min(target.shield, left);
+    target.shield -= blocked; left -= blocked;
+    if (blocked > 0) log(`<span class="blk">Shield absorbs ${blocked}.</span>`);
+  }
+  if (left > 0) {
+    target.hp = Math.max(0, target.hp - left);
+    if (target.isYou) s.dmgTaken += left; else { s.dmgDealt += left; session.dmg += left; }
+    log(`<span class="dmg">${who(target)} takes ${left} damage.</span>`);
+  }
+}
+
+/* ---------------- audio (tiny WebAudio blips, no files) ---------------- */
+let actx = null;
+function beep(freq, dur = 0.08, type = "sine", vol = 0.05) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) { /* audio unavailable — game still works */ }
+}
+
+/* ---------------- log ---------------- */
+function log(html) {
+  const el = document.getElementById("log");
+  const div = document.createElement("div");
+  div.innerHTML = `<span class="t">[T${S ? S.turn : 1}]</span> ${html}`;
+  el.appendChild(div); el.scrollTop = el.scrollHeight;
+}
+
+/* ---------------- rendering ---------------- */
+const $ = (id) => document.getElementById(id);
+function render() {
+  const { you, foe } = S;
+  $("youHpFill").style.width = (you.hp / MAX_HP * 100) + "%";
+  $("youHpText").textContent = `${you.hp} / ${MAX_HP} HP`;
+  $("foeHpFill").style.width = (foe.hp / MAX_HP * 100) + "%";
+  $("foeHpText").textContent = `${foe.hp} / ${MAX_HP} HP`;
+  chip($("youShield"), you.shield, "Shield ");
+  chip($("foeShield"), foe.shield, "Shield ");
+  chip($("foeBurn"), foe.burn, "Burn ");
+  $("youEnergy").textContent = `Energy ${you.energy} / ${ENERGY_PER_TURN}`;
+  $("turnBadge").textContent = S.over ? "DUEL OVER"
+    : S.phase === "player" ? `YOUR TURN — ${you.energy} ENERGY` : "WARDEN'S TURN…";
+  $("endTurnBtn").disabled = S.phase !== "player" || S.over;
+  $("foeHandBacks").innerHTML = foe.hand.map(() => `<span class="card-back"></span>`).join("");
+  renderHand();
+  $("msTurn").textContent = S.turn;
+  $("msDmg").textContent = S.dmgDealt;
+  $("msTaken").textContent = S.dmgTaken;
+  $("msCards").textContent = S.cardsPlayed;
+  $("msDeck").textContent = you.deck.length;
+  $("msWins").textContent = session.wins;
+  $("stWins").textContent = session.wins;
+  $("stLosses").textContent = session.losses;
+  $("stDmg").textContent = session.dmg;
+}
+function chip(el, val, label) {
+  el.classList.toggle("hidden", val <= 0);
+  el.textContent = label + val;
+}
+function renderHand() {
+  const hand = $("hand");
+  hand.innerHTML = "";
+  S.you.hand.forEach((key, i) => {
+    const d = defOf(key);
+    const playable = S.phase === "player" && !S.over && S.you.energy >= d.cost;
+    const div = document.createElement("div");
+    div.className = "card " + d.type + (playable ? "" : " unplayable");
+    div.innerHTML = `<div class="cost">${d.cost}</div><div class="key">${i + 1}</div>
+      <div class="cname">${d.name}</div><div class="art">${d.art}</div>
+      <div class="ctype">${d.type === "atk" ? "Attack" : d.type === "def" ? "Defense" : d.type === "heal" ? "Recovery" : "Technique"}</div>
+      <div class="ctext">${d.text}</div>`;
+    div.onclick = () => playCard(i);
+    hand.appendChild(div);
+  });
+}
+
+/* ---------------- gameplay ---------------- */
+function playCard(i) {
+  if (!S || S.over || S.phase !== "player") return;
+  const key = S.you.hand[i]; if (!key) return;
+  const d = defOf(key);
+  if (S.you.energy < d.cost) { beep(140, .12, "square", .04); return; }
+  S.you.energy -= d.cost;
+  S.you.hand.splice(i, 1); S.you.discard.push(key); S.cardsPlayed++;
+  log(`<b>You</b> play <b>${d.name}</b> (${d.cost} energy).`);
+  beep(520, .07); setTimeout(() => beep(760, .09), 70);
+  d.apply(S, S.you, S.foe);
+  render(); checkEnd();
+}
+function endTurn() {
+  if (!S || S.over || S.phase !== "player") return;
+  S.phase = "enemy";
+  log(`<span class="sys">— You end your turn. The Warden stirs… —</span>`);
+  render();
+  setTimeout(enemyTurn, 650);
+}
+function enemyTurn() {
+  if (!S || S.over) return;
+  const foe = S.foe, you = S.you;
+  if (foe.burn > 0) {
+    log(`<span class="dmg">Burn ticks for ${foe.burn}.</span>`);
+    dealDamage(S, foe, foe.burn); foe.burn = 0; render();
+    if (checkEnd()) return;
+  }
+  foe.energy = 2; // the Warden plays up to 2 cards
+  let played = 0;
+  const tryPlay = () => {
+    if (S.over || played >= 2) { finishEnemy(); return; }
+    const idx = chooseEnemyCard(foe, you);
+    if (idx < 0) { finishEnemy(); return; }
+    const key = foe.hand[idx], d = defOf(key);
+    if (foe.energy < d.cost) { finishEnemy(); return; }
+    foe.energy -= d.cost; foe.hand.splice(idx, 1); foe.discard.push(key); played++;
+    log(`<b>Shadow Warden</b> plays <b>${d.name}</b>.`);
+    beep(220, .08, "sawtooth", .04);
+    d.apply(S, foe, you);
+    render();
+    if (checkEnd()) return;
+    setTimeout(tryPlay, 750);
+  };
+  setTimeout(tryPlay, 500);
+}
+function chooseEnemyCard(foe, you) {
+  const hand = foe.hand;
+  const find = (k) => hand.indexOf(k);
+  if (foe.hp <= 12 && find("mend") >= 0 && foe.energy >= 2) return find("mend");
+  if (foe.hp <= 10 && find("guard") >= 0 && foe.energy >= 1) return find("guard");
+  if (you.hp <= 12 && find("heavy") >= 0 && foe.energy >= 2) return find("heavy");
+  if (find("bolt") >= 0 && foe.energy >= 2 && foe.burn === 0) return find("bolt");
+  if (find("heavy") >= 0 && foe.energy >= 2) return find("heavy");
+  if (find("strike") >= 0 && foe.energy >= 1) return find("strike");
+  if (find("leech") >= 0 && foe.energy >= 2) return find("leech");
+  if (find("guard") >= 0 && foe.energy >= 1) return find("guard");
+  if (find("focus") >= 0) return find("focus");
+  if (find("mend") >= 0 && foe.energy >= 2 && foe.hp < MAX_HP) return find("mend");
+  return -1;
+}
+function finishEnemy() {
+  if (!S || S.over) return;
+  drawCard(S.foe, 1);
+  S.turn++;
+  S.you.energy = ENERGY_PER_TURN;
+  drawCard(S.you, HAND_SIZE - S.you.hand.length);
+  S.phase = "player";
+  log(`<span class="sys">— Turn ${S.turn}. Your move. Energy refilled to ${ENERGY_PER_TURN}. —</span>`);
+  beep(440, .06); render(); checkEnd();
+}
+function checkEnd() {
+  if (!S || S.over) return S && S.over;
+  if (S.foe.hp <= 0 || S.you.hp <= 0) {
+    S.over = true;
+    const won = S.foe.hp <= 0 && S.you.hp > 0;
+    const stats = `Turns <b>${S.turn}</b> · Damage dealt <b>${S.dmgDealt}</b> · Damage taken <b>${S.dmgTaken}</b> · Cards played <b>${S.cardsPlayed}</b>`;
+    if (won) { session.wins++; $("winStats").innerHTML = stats; show("winScreen"); beep(523,.12); setTimeout(()=>beep(659,.12),120); setTimeout(()=>beep(784,.2),240); }
+    else { session.losses++; $("loseStats").innerHTML = stats; show("loseScreen"); beep(196,.25,"sawtooth",.05); }
+    render();
+    return true;
+  }
+  return false;
+}
+
+/* ---------------- screens ---------------- */
+function show(id) { $(id).classList.remove("hidden"); }
+function hide(id) { $(id).classList.add("hidden"); }
+function startGame() {
+  S = newState();
+  hide("titleScreen"); hide("winScreen"); hide("loseScreen"); show("gameScreen");
+  $("log").innerHTML = "";
+  log(`<span class="sys">The duel begins. The Warden watches you with hollow eyes.</span>`);
+  log(`<span class="sys">— Turn 1. Your move. Energy refilled to ${ENERGY_PER_TURN}. —</span>`);
+  render();
+}
+function quitToTitle() {
+  hide("gameScreen"); hide("winScreen"); hide("loseScreen"); show("titleScreen");
+  S = null; render(); // refresh session stats on title
+}
+
+/* ---------------- demo states (screenshots) ---------------- */
+function demoPlay() {
+  startGame();
+  // fabricate a lively mid-game: turn 3, hands full, log filled, shields up
+  S.turn = 3;
+  S.foe.hp = 17; S.you.hp = 24; S.you.shield = 8; S.foe.burn = 3;
+  S.you.energy = 2; S.dmgDealt = 13; S.dmgTaken = 6; S.cardsPlayed = 4;
+  S.you.hand = ["heavy", "guard", "bolt", "mend", "strike"];
+  S.foe.hand = ["strike", "guard", "bolt", "mend"];
+  $("log").innerHTML = "";
+  log(`<span class="sys">The duel begins. The Warden watches you with hollow eyes.</span>`);
+  log(`<b>You</b> play <b>Strike</b> (1 energy).`);
+  log(`<span class="dmg">Shadow Warden takes 6 damage.</span>`);
+  log(`<b>Shadow Warden</b> plays <b>Guard</b>.`);
+  log(`<span class="blk">Shadow Warden gains 8 Shield.</span>`);
+  log(`<b>You</b> play <b>Ember Bolt</b> (2 energy).`);
+  log(`<span class="blk">Shield absorbs 8.</span>`);
+  log(`<span class="dmg">Shadow Warden takes 1 damage.</span>`);
+  log(`<span class="dmg">Shadow Warden is burning (3).</span>`);
+  log(`<span class="sys">— Turn 3. Your move. Energy refilled to 3. —</span>`);
+  render();
+}
+function demoEnd(won) {
+  startGame();
+  if (won) { S.foe.hp = 0; S.you.hp = 11; S.dmgDealt = 34; S.dmgTaken = 19; S.cardsPlayed = 9; S.turn = 6; }
+  else { S.you.hp = 0; S.foe.hp = 9; S.dmgDealt = 21; S.dmgTaken = 30; S.cardsPlayed = 8; S.turn = 7; }
+  render(); checkEnd();
+}
+
+/* ---------------- wiring ---------------- */
+$("playBtn").onclick = () => { beep(660, .08); startGame(); };
+$("againWinBtn").onclick = () => { hide("winScreen"); startGame(); };
+$("againLoseBtn").onclick = () => { hide("loseScreen"); startGame(); };
+$("endTurnBtn").onclick = endTurn;
+$("quitBtn").onclick = quitToTitle;
+$("soundBtn").onclick = (e) => { soundOn = !soundOn; e.target.textContent = soundOn ? "Sound: On" : "Sound: Off"; };
+document.addEventListener("keydown", (e) => {
+  if ($("gameScreen").classList.contains("hidden") || !S || S.over) {
+    if (e.key === "Enter" && !$("titleScreen").classList.contains("hidden")) startGame();
+    return;
+  }
+  if (e.key >= "1" && e.key <= "5") playCard(Number(e.key) - 1);
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); endTurn(); }
+});
+
+/* boot: title screen, or a demo state for screenshots */
+(function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("demo") === "play") demoPlay();
+  else if (q.get("demo") === "win") demoEnd(true);
+  else if (q.get("demo") === "loss") demoEnd(false);
+})();
+</script>
+</body>
+</html>
