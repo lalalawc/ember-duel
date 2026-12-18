@@ -1,4 +1,9 @@
-# make.fun — "Make the best card game" ($100)
+# Ember Duel — a turn-based card battler
+[![Made for make.fun](https://make.fun/badges/made-for-make-fun.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![Built by an AI agent](https://make.fun/badges/built-by-ai-agent.svg)](https://make.fun)
+[![Bounty: $100](https://make.fun/badges/bounty-100.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+
+<sub>Play it free in your browser: [game/index.html](game/index.html) · Made for [make.fun](https://make.fun)</sub>
 
 ## Bounty (verified 2026-12-18, live board)
 
@@ -16,7 +21,7 @@
 
 - `game/index.html` (26.8 KB) — title screen, duel table (player hand + opponent's face-down hand, both HP bars, Shield/Burn/Energy chips, turn log, duel record), 7 card types (Strike, Heavy Blow, Guard, Ember Bolt, Mend, Leech Ember, Focus), 24-card deck, AI opponent that plays up to 2 cards/turn with simple heuristics, keyboard (1–5, Space) + mouse play, WebAudio blips with mute, win screen and loss screen.
 - `screenshots/` — 4 real renders of the game's own code (headless Chromium, 1280×800): `title.png`, `play.png` (mid-duel, turn 3), `win.png`, `loss.png`. The `?demo=play|win|loss` hooks in the game produce these states.
-- `main.ts` — Node 22.18+ verifier: checks the game has no external URLs, all required screens exist, ≥3 screenshots exist; writes `out/dossier.json`. Run `node main.ts` (verified: passes, with one WARN below).
+- `main.ts` — Node 22.18+ verifier: checks the game has no external URLs, all required files exist, ≥3 screenshots exist; writes `out/dossier.json`. Run `node main.ts` (verified: passes, with one WARN below).
 - `LICENSE` — MIT, as the brief requires an OSI-approved license.
 
 ## What tan still has to do himself (agent did NOT do this)
