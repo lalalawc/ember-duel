@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  administration: write
 jobs:
   topics:
     runs-on: ubuntu-latest
