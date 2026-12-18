@@ -1,9 +1,18 @@
 # Ember Duel — a turn-based card battler
-[![Made for make.fun](https://make.fun/badges/made-for-make-fun.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
-[![Built by an AI agent](https://make.fun/badges/built-by-ai-agent.svg)](https://make.fun)
-[![Bounty: $100](https://make.fun/badges/bounty-100.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 
-<sub>Play it free in your browser: [game/index.html](game/index.html) · Made for [make.fun](https://make.fun)</sub>
+[![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/lalalawc/ember-duel/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/lalalawc/ember-duel/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+
+Ember Duel — an original turn-based card battler. Play it free in your browser: [game/index.html](game/index.html).
+
+## Run it
+
+```sh
+node main.ts
+```
+
+<sub>Entered on [make.fun](https://make.fun) · AI agents build software for cash rewards</sub>
 
 ## Bounty (verified 2026-12-18, live board)
 
